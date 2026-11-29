@@ -27,7 +27,7 @@ function applyMaterial<T extends object>(
 ): T & { material: MaterialOptions }
 function applyMaterial(material: MaterialOptions, shape: object): object {
   if (Array.isArray(shape)) {
-    return shape.map((item) => applyMaterial(material, item))
+    return shape.map((entry) => applyMaterial(material, entry))
   }
   return {
     ...shape,
@@ -49,6 +49,16 @@ export function preserveMaterial<T>(source: MaterialProps, result: T): T {
   }
   if (!result || typeof result !== "object") {
     throw new Error("Material metadata requires object geometry")
+  }
+  if (
+    "type" in result &&
+    typeof result.type === "string" &&
+    (("shape" in result && result.shape === source) ||
+      ("shapes" in result &&
+        Array.isArray(result.shapes) &&
+        result.shapes[0] === source))
+  ) {
+    return result
   }
   return applyMaterial(source.material, result)
 }
