@@ -63,11 +63,13 @@ test("reference extraction preserves independent colored roots", async () => {
     [1, 0, 0, 1],
     [0, 0, 1, 1],
   ])
-  // Reproduction: extracting references silently unions independent roots.
-  // The single resulting solid loses both colors even without any references.
-  expect(planned).toHaveLength(1)
-  expect(planned[0].color).toBeUndefined()
-  expect(modeling.measurements.measureVolume(...planned)).toBeCloseTo(16)
+  expect(planned).toHaveLength(2)
+  expect(planned.map((shape) => shape.color)).toEqual(
+    native.map((shape) => shape.color),
+  )
+  for (const shape of planned)
+    expect(modeling.measurements.measureVolume(shape)).toBeCloseTo(8)
+  expect(executeJscadOperations(modeling as any, parts)).toEqual(planned)
 
   const rendered = renderDrawCalls(
     [

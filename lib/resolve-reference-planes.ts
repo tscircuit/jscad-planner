@@ -144,9 +144,22 @@ function getReferencePlane(
  * Nested transforms map each marker's local XY frame into the plan-root frame.
  * A root array represents independent solids/markers, as produced by a Fragment.
  */
+export function resolveReferencePlanes(plan: JscadOperation): {
+  geometry: JscadOperation | undefined
+  referencePlanes: NamedReferencePlane[]
+}
 export function resolveReferencePlanes(
   plan: JscadOperation | JscadOperation[],
-) {
+): {
+  geometry: JscadOperation | JscadOperation[] | undefined
+  referencePlanes: NamedReferencePlane[]
+}
+export function resolveReferencePlanes(
+  plan: JscadOperation | JscadOperation[],
+): {
+  geometry: JscadOperation | JscadOperation[] | undefined
+  referencePlanes: NamedReferencePlane[]
+} {
   const referencePlanes: NamedReferencePlane[] = []
   const names = new Set<string>()
   function visit(
@@ -230,7 +243,8 @@ export function resolveReferencePlanes(
   const roots = (Array.isArray(plan) ? plan : [plan])
     .map((operation) => visit(operation, []))
     .filter((operation): operation is JscadOperation => operation !== undefined)
-  const geometry: JscadOperation | undefined =
-    roots.length > 1 ? { type: "union", shapes: roots } : roots[0]
+  // A collection is not a boolean operation: joining the roots would remove
+  // their individual colors/materials and alter overlapping geometry.
+  const geometry = roots.length > 1 ? roots : roots[0]
   return { geometry, referencePlanes }
 }

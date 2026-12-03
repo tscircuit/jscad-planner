@@ -14,18 +14,15 @@ import type {
 
 export const executeJscadOperations = <ShapeOrOp = any, MeasurementT = number>(
   jscad: JscadImplementation<ShapeOrOp, MeasurementT>,
-  operation: JscadOperation,
+  operation: JscadOperation | JscadOperation[],
 ): any => {
-  if (Array.isArray(operation) && operation.length === 1) {
-    return executeJscadOperations(jscad, operation[0])
-  }
-  if (Array.isArray(operation)) {
-    throw new Error(
-      `executeJscadOperations currently doesn't support Array<JscadOperation>, try adding a root union or or executing each element individually`,
-    )
-  }
+  // Resolve the complete collection once so references in different roots
+  // still share a namespace and duplicate names cannot silently pass.
   const { geometry } = resolveReferencePlanes(operation)
   if (!geometry) throw new Error("JSCAD plan contains only reference geometry")
+  if (Array.isArray(geometry)) {
+    return geometry.map((root) => executeGeometry(jscad, root))
+  }
   return executeGeometry(jscad, geometry)
 }
 
