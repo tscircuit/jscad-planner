@@ -9,7 +9,7 @@ import {
 const roots: JscadOperation[] = [
   {
     type: "colorize",
-    color: [1, 0, 0, 1],
+    color: [1, 0, 0],
     material: { metalness: 1 },
     shape: { type: "cube", size: 2 },
   },
@@ -18,7 +18,7 @@ const roots: JscadOperation[] = [
     vector: [1, 0, 0],
     shape: {
       type: "colorize",
-      color: [0, 0, 1, 1],
+      color: [0, 0, 1],
       shape: { type: "cube", size: 2 },
     },
   },
