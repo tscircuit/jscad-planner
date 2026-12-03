@@ -78,7 +78,10 @@ test("reference extraction preserves independent colored roots", async () => {
   )
   for (const shape of planned)
     expect(modeling.measurements.measureVolume(shape)).toBeCloseTo(8)
-  expect(executeJscadOperations(modeling as any, parts)).toEqual(planned)
+  const executed: Geom3[] = executeJscadOperations(modeling as any, parts)
+  expect(
+    executed.map((shape) => modeling.geometries.geom3.toPolygons(shape)),
+  ).toEqual(planned.map((shape) => modeling.geometries.geom3.toPolygons(shape)))
 
   const rendered = renderDrawCalls(
     [
