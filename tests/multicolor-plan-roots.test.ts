@@ -11,17 +11,26 @@ import "bun-match-svg"
 const parts: JscadOperation[] = [
   {
     type: "colorize",
-    color: [1, 0, 0, 1],
-    shape: { type: "cuboid", size: [2, 2, 2], center: [-1.5, 0, 0] },
+    color: [1, 0, 0],
+    shape: {
+      type: "translate",
+      vector: [-1.5, 0, 0],
+      shape: { type: "cuboid", size: [2, 2, 2] },
+    },
   },
   {
     type: "colorize",
-    color: [0, 0, 1, 1],
-    shape: { type: "cuboid", size: [2, 2, 2], center: [1.5, 0, 0] },
+    color: [0, 0, 1],
+    shape: {
+      type: "translate",
+      vector: [1.5, 0, 0],
+      shape: { type: "cuboid", size: [2, 2, 2] },
+    },
   },
 ]
 
 function drawCall(shape: Geom3, offset: number): DrawCall {
+  const [r = 1, g = 1, b = 1, a = 1] = shape.color ?? []
   const positions: number[] = []
   for (const polygon of modeling.geometries.geom3.toPolygons(shape)) {
     for (let i = 1; i < polygon.vertices.length - 1; i++) {
@@ -43,7 +52,7 @@ function drawCall(shape: Geom3, offset: number): DrawCall {
     indices: null,
     model: new Float32Array(matrix),
     material: {
-      baseColorFactor: shape.color ?? [1, 1, 1, 1],
+      baseColorFactor: [r, g, b, a],
       baseColorTexture: null,
     },
   }
