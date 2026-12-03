@@ -1,16 +1,20 @@
-import { resolveReferencePlanes } from "./resolve-reference-planes"
 import { assertTransformMatrix } from "./assert-transform-matrix"
-import { materials, preserveMaterial } from "./material"
+import { applyExplicitColorize } from "./colors/apply-explicit-colorize"
+import { combineBooleanShapes } from "./colors/combine-boolean-shapes"
+import { preserveBooleanColors } from "./colors/preserve-boolean-colors"
+import { preserveTransformColors } from "./colors/preserve-transform-colors"
 import type { JscadImplementation } from "./jscad-implementation-types"
 import type {
   CubeOperation,
+  CuboidOperation,
   CylinderOperation,
   JscadOperation,
-  SphereOperation,
   PolygonOperation,
-  CuboidOperation,
   RoundedCuboidOperation,
+  SphereOperation,
 } from "./jscad-operations-types"
+import { materials, preserveMaterial } from "./material"
+import { resolveReferencePlanes } from "./resolve-reference-planes"
 
 export const executeJscadOperations = <ShapeOrOp = any, MeasurementT = number>(
   jscad: JscadImplementation<ShapeOrOp, MeasurementT>,
@@ -58,7 +62,10 @@ const evaluateOperation = <ShapeOrOp, MeasurementT>(
     transform: (shape: ShapeOrOp) => ShapeOrOp,
   ) => {
     const shape = recurse(operation)
-    return preserveMaterial(shape, transform(shape))
+    return preserveMaterial(
+      shape,
+      preserveTransformColors(shape, transform(shape)),
+    )
   }
   const combineShapes = (
     shapes: JscadOperation[],
@@ -116,20 +123,28 @@ const evaluateOperation = <ShapeOrOp, MeasurementT>(
         center: operation.center ?? [0, 0],
       })
     case "intersect":
-      return combineShapes(operation.shapes, (...shapes) =>
-        jscad.booleans.intersect(...shapes),
-      )
+      return combineBooleanShapes({
+        kind: "intersect",
+        shapes: operation.shapes.map(recurse),
+        combine: (...shapes) => jscad.booleans.intersect(...shapes),
+      })
     case "subtract": {
       const shapes = operation.shapes.map(recurse)
       return preserveMaterial(
         shapes[0] ?? {},
-        jscad.booleans.subtract(...shapes),
+        preserveBooleanColors({
+          kind: "subtract",
+          shapes,
+          result: jscad.booleans.subtract(...shapes),
+        }),
       )
     }
     case "union":
-      return combineShapes(operation.shapes, (...shapes) =>
-        jscad.booleans.union(...shapes),
-      )
+      return combineBooleanShapes({
+        kind: "union",
+        shapes: operation.shapes.map(recurse),
+        combine: (...shapes) => jscad.booleans.union(...shapes),
+      })
     case "hull":
       return combineShapes(operation.shapes, (...shapes) =>
         jscad.hulls.hull(...shapes),
@@ -140,7 +155,7 @@ const evaluateOperation = <ShapeOrOp, MeasurementT>(
       )
     case "colorize":
       return transformShape(operation.shape, (shape) =>
-        jscad.colors.colorize(operation.color, shape),
+        applyExplicitColorize(jscad.colors.colorize(operation.color, shape)),
       )
     case "cube":
       return jscad.primitives.cube(params as CubeOperation)
