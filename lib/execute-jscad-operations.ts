@@ -190,12 +190,12 @@ const evaluateOperation = <ShapeOrOp, MeasurementT>(
       )
     case "extrudeLinear": {
       // Older adapters may validate options strictly; omit unsupported names.
-      const { topOutlineName, bottomOutlineName, ...geometryOptions } =
-        operation.options
+      const options = operation.options ?? {}
+      const { topOutlineName, bottomOutlineName, ...geometryOptions } = options
       return transformShape(operation.shape, (shape) =>
         jscad.extrusions.extrudeLinear(
           jscad.references?.name || jscad.references?.nameOutlines
-            ? operation.options
+            ? options
             : geometryOptions,
           shape,
         ),

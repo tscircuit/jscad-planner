@@ -25,6 +25,10 @@ export interface NamedReferencePlane {
 
 const identity = (): Matrix4 => toTransformMatrix(mat4.create())
 
+function padVector3(values: readonly number[], fill: number): Vector3D {
+  return [values[0] ?? fill, values[1] ?? fill, values[2] ?? fill]
+}
+
 function transformMatrix(operation: JscadOperation): Matrix4 {
   const result = identity()
   switch (operation.type) {
@@ -32,15 +36,20 @@ function transformMatrix(operation: JscadOperation): Matrix4 {
       assertTransformMatrix(operation.matrix)
       return [...operation.matrix]
     case "translate":
-      return toTransformMatrix(mat4.fromTranslation(result, operation.vector))
+      return toTransformMatrix(
+        mat4.fromTranslation(result, padVector3(operation.vector, 0)),
+      )
     case "scale":
-      return toTransformMatrix(mat4.fromScaling(result, operation.factors))
+      return toTransformMatrix(
+        mat4.fromScaling(result, padVector3(operation.factors, 1)),
+      )
     case "rotate": {
       // JSCAD rotate([x,y,z]) applies X, then Y, then Z: Rz * Ry * Rx.
-      mat4.rotateZ(result, result, operation.angles[2])
-      mat4.rotateY(result, result, operation.angles[1])
-      mat4.rotateX(result, result, operation.angles[0])
-      return result
+      const [rx, ry, rz] = padVector3(operation.angles, 0)
+      mat4.rotateZ(result, result, rz)
+      mat4.rotateY(result, result, ry)
+      mat4.rotateX(result, result, rx)
+      return toTransformMatrix(result)
     }
     case "rotateX":
       return toTransformMatrix(mat4.fromXRotation(result, operation.angle))
